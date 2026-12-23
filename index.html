@@ -4,6 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Roteirização CWB">
     <title>Roteirização CWB • Consulta Rápida</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -45,6 +49,13 @@
         }
         .animate-pop-in {
             animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes shrinkBar {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+        .animate-shrink-bar {
+            animation: shrinkBar 4s linear forwards;
         }
     </style>
 </head>
@@ -106,24 +117,40 @@
                         autocomplete="off"
                         autofocus
                         onfocus="this.select()"
-                        class="w-full pl-10 pr-10 py-2.5 sm:py-3.5 rounded-xl bg-slate-800 text-white placeholder-slate-400 text-base sm:text-lg font-extrabold border-2 border-slate-700 focus:border-blue-500 focus:outline-none shadow-inner transition-all uppercase"
+                        class="w-full pl-10 pr-20 py-2.5 sm:py-3.5 rounded-xl bg-slate-800 text-white placeholder-slate-400 text-base sm:text-lg font-extrabold border-2 border-slate-700 focus:border-blue-500 focus:outline-none shadow-inner transition-all uppercase"
                         oninput="handleSearch()"
                     >
-                    <button 
-                        id="clearSearchBtn" 
-                        onclick="clearSearch()"
-                        class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-200 transition-colors"
-                    >
-                        <i class="fa-solid fa-circle-xmark text-base"></i>
-                    </button>
+                    <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center gap-1.5">
+                        <button 
+                            id="voiceSearchBtn" 
+                            onclick="startVoiceSearch()"
+                            title="Buscar por voz"
+                            class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-slate-700/70 transition-colors"
+                        >
+                            <i class="fa-solid fa-microphone text-sm"></i>
+                        </button>
+                        <button 
+                            id="clearSearchBtn" 
+                            onclick="clearSearch()"
+                            class="hidden w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-200 transition-colors"
+                        >
+                            <i class="fa-solid fa-circle-xmark text-base"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Auto-Clear & Recent Searches -->
                 <div class="max-w-xl mx-auto flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-300">
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded-lg">
-                        <input type="checkbox" id="autoSelectToggle" checked class="w-3.5 h-3.5 rounded text-blue-500 focus:ring-0 bg-slate-800 border-slate-600">
-                        <span>Bipagem rápida (3 letras)</span>
-                    </label>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded-lg">
+                            <input type="checkbox" id="autoSelectToggle" checked class="w-3.5 h-3.5 rounded text-blue-500 focus:ring-0 bg-slate-800 border-slate-600">
+                            <span>Bipagem rápida</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded-lg">
+                            <input type="checkbox" id="autoTimerToggle" class="w-3.5 h-3.5 rounded text-emerald-500 focus:ring-0 bg-slate-800 border-slate-600">
+                            <span>Limpar (4s)</span>
+                        </label>
+                    </div>
 
                     <div id="recentSearchesContainer" class="hidden flex items-center gap-1 flex-wrap">
                         <span class="text-slate-400 text-[10px]"><i class="fa-solid fa-clock-rotate-left"></i></span>
@@ -200,27 +227,40 @@
 
     <!-- Compact Footer -->
     <footer class="mt-auto border-t border-slate-800 bg-slate-900 py-2.5 text-center text-[11px] text-slate-500">
-        <div class="max-w-7xl mx-auto px-3">
-            <strong>Roteirização CWB</strong> &bull; Guarulhos, Congonhas, Porto Alegre, Confins e Campinas
+        <div class="max-w-7xl mx-auto px-3 flex flex-col sm:flex-row items-center justify-between gap-1.5">
+            <div>
+                <strong>Roteirização CWB</strong> &bull; Guarulhos, Congonhas, Porto Alegre, Confins e Campinas
+            </div>
+            <div class="flex items-center gap-2 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700/80">
+                <span>Conferidas na sessão: <strong id="sessionCount" class="text-blue-400 font-bold">0</strong></span>
+                <button onclick="resetSessionCount()" title="Zerar contador" class="text-slate-400 hover:text-red-400 transition-colors">
+                    <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                </button>
+            </div>
         </div>
     </footer>
 
-    <!-- Modal: View Full Original Roteirização Lists -->
-    <div id="listModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
-        <div class="bg-slate-800 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-700 overflow-hidden">
+    <!-- Floating Back to Top Button -->
+    <button 
+        id="backToTopBtn" 
+        onclick="scrollToTop()" 
+        title="Voltar ao topo"
+        class="fixed bottom-4 right-4 z-40 w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-500 text-white shadow-lg border border-blue-400/40 flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none translate-y-4"
+    >
+        <i class="fa-solid fa-arrow-up text-sm"></i>
+    </button>
+
+    <!-- Full Table Modal -->
+    <div id="listModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
             <!-- Modal Header -->
             <div class="p-3.5 sm:p-4 border-b border-slate-700 flex items-center justify-between bg-slate-800">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm">
-                        <i class="fa-solid fa-file-lines"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-sm sm:text-base font-bold text-white leading-tight">Tabela Roteirização CWB</h3>
-                        <p class="text-[11px] text-slate-400">Toque em uma sigla para consultar</p>
-                    </div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-table-list text-blue-400"></i>
+                    <h3 class="font-extrabold text-sm sm:text-base text-white">Tabela de Roteirização CWB</h3>
                 </div>
-                <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-200 rounded-lg">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
@@ -373,14 +413,104 @@
         let soundEnabled = true;
         let recentSearches = [];
         let lastAnnouncedCode = "";
+        let autoClearTimer = null;
+        let sessionCheckCount = 0;
+
+        // Registrar Manifesto Dinâmico para Instalação (PWA)
+        (function setupPWA() {
+            const manifest = {
+                name: "Roteirização CWB - Consulta Rápida",
+                short_name: "Roteirização CWB",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#0f172a",
+                theme_color: "#0f172a"
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+        })();
+
+        // Botão Voltar ao Topo
+        window.addEventListener('scroll', () => {
+            const btn = document.getElementById('backToTopBtn');
+            if (!btn) return;
+            if (window.scrollY > 220) {
+                btn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            } else {
+                btn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+            }
+        });
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            document.getElementById('searchInput').focus();
+        }
+
+        function incrementSessionCount() {
+            sessionCheckCount++;
+            document.getElementById('sessionCount').textContent = sessionCheckCount;
+        }
+
+        function resetSessionCount() {
+            sessionCheckCount = 0;
+            document.getElementById('sessionCount').textContent = "0";
+            showCustomToast("Contador zerado!");
+        }
+
+        // Busca por Voz (Web Speech API)
+        function startVoiceSearch() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showCustomToast("Seu navegador não suporta busca por voz.");
+                return;
+            }
+            const btn = document.getElementById('voiceSearchBtn');
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'pt-BR';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            btn.classList.add('text-red-400', 'animate-pulse');
+            showCustomToast("Ouvindo... fale a cidade ou sigla");
+
+            recognition.onresult = (event) => {
+                const spoken = event.results[0][0].transcript.trim();
+                document.getElementById('searchInput').value = spoken;
+                handleSearch();
+            };
+
+            recognition.onerror = () => {
+                showCustomToast("Não foi possível entender. Tente novamente.");
+            };
+
+            recognition.onend = () => {
+                btn.classList.remove('text-red-400', 'animate-pulse');
+            };
+
+            recognition.start();
+        }
+
+        function scheduleAutoClear() {
+            if (autoClearTimer) clearTimeout(autoClearTimer);
+            const autoTimerEnabled = document.getElementById('autoTimerToggle').checked;
+            if (!autoTimerEnabled) return;
+
+            autoClearTimer = setTimeout(() => {
+                document.getElementById('searchInput').value = '';
+                lastAnnouncedCode = "";
+                handleSearch();
+            }, 4000);
+        }
 
         function playFeedback(type) {
             if (!soundEnabled) return;
-            if (navigator.vibrate) {
-                if (type === 'success') navigator.vibrate(45);
-                if (type === 'error') navigator.vibrate([80, 40, 80]);
-            }
             try {
+                if (navigator.vibrate) {
+                    navigator.vibrate(type === 'success' ? 30 : [60, 40, 60]);
+                }
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
                 const ctx = new AudioCtx();
@@ -469,6 +599,7 @@
         }
 
         function clearSearch() {
+            if (autoClearTimer) clearTimeout(autoClearTimer);
             document.getElementById('searchInput').value = '';
             document.getElementById('stateSelect').value = 'ALL';
             lastAnnouncedCode = "";
@@ -526,10 +657,11 @@
             if (exactMatches.length > 0 && query.length >= 2) {
                 const primaryMatch = exactMatches[0];
                 const bannerTheme = HUB_BANNER_STYLES[primaryMatch.hubCode] || "bg-gradient-to-r from-blue-600 to-indigo-600 border-white/20";
+                const showProgressBar = document.getElementById('autoTimerToggle').checked;
                 
                 const hubsList = exactMatches.map(m => `<span class="bg-white text-slate-900 font-black px-2.5 py-1 rounded-lg text-base sm:text-lg shadow inline-flex items-center gap-1.5"><i class="fa-solid fa-plane-arrival text-xs"></i> ${m.hub}</span>`).join(' <span class="text-[11px] opacity-80">ou</span> ');
 
-                quickCard.className = `max-w-xl mx-auto mt-2 p-3 sm:p-4 rounded-xl text-white shadow-xl text-left border-2 transition-all duration-200 animate-pop-in ${bannerTheme}`;
+                quickCard.className = `relative overflow-hidden max-w-xl mx-auto mt-2 p-3 sm:p-4 rounded-xl text-white shadow-xl text-left border-2 transition-all duration-200 animate-pop-in ${bannerTheme}`;
                 quickCard.innerHTML = `
                     <div class="flex items-center justify-between border-b border-white/25 pb-1.5 mb-2 gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap">
@@ -546,6 +678,7 @@
                             ${hubsList}
                         </div>
                     </div>
+                    ${showProgressBar ? '<div class="absolute bottom-0 left-0 h-1 bg-white/70 animate-shrink-bar"></div>' : ''}
                 `;
                 quickCard.classList.remove('hidden');
 
@@ -553,6 +686,8 @@
                     lastAnnouncedCode = query;
                     playFeedback('success');
                     addRecentSearch(query);
+                    incrementSessionCount();
+                    scheduleAutoClear();
 
                     if (query.length === 3 && document.getElementById('autoSelectToggle').checked) {
                         setTimeout(() => {
@@ -561,6 +696,7 @@
                     }
                 }
             } else if (query.length === 3 && filtered.length === 0) {
+                if (autoClearTimer) clearTimeout(autoClearTimer);
                 quickCard.className = "max-w-xl mx-auto mt-2 p-3 rounded-xl text-white shadow-xl text-center border-2 bg-red-600/90 border-red-400 animate-pop-in";
                 quickCard.innerHTML = `
                     <div class="flex items-center justify-center gap-2 font-black text-sm sm:text-base tracking-wide">
@@ -580,6 +716,7 @@
                     }
                 }
             } else {
+                if (autoClearTimer) clearTimeout(autoClearTimer);
                 quickCard.classList.add('hidden');
             }
 
