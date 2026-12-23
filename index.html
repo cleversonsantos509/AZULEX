@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="h-full dark">
 <head>
@@ -37,6 +38,13 @@
         .custom-scrollbar::-webkit-scrollbar-thumb {
             background: rgba(100, 116, 139, 0.4);
             border-radius: 9999px;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.96) translateY(-4px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
 </head>
@@ -521,7 +529,7 @@
                 
                 const hubsList = exactMatches.map(m => `<span class="bg-white text-slate-900 font-black px-2.5 py-1 rounded-lg text-base sm:text-lg shadow inline-flex items-center gap-1.5"><i class="fa-solid fa-plane-arrival text-xs"></i> ${m.hub}</span>`).join(' <span class="text-[11px] opacity-80">ou</span> ');
 
-                quickCard.className = `max-w-xl mx-auto mt-2 p-3 sm:p-4 rounded-xl text-white shadow-xl text-left border-2 transition-all duration-200 ${bannerTheme}`;
+                quickCard.className = `max-w-xl mx-auto mt-2 p-3 sm:p-4 rounded-xl text-white shadow-xl text-left border-2 transition-all duration-200 animate-pop-in ${bannerTheme}`;
                 quickCard.innerHTML = `
                     <div class="flex items-center justify-between border-b border-white/25 pb-1.5 mb-2 gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap">
@@ -552,9 +560,17 @@
                         }, 150);
                     }
                 }
-            } else {
-                quickCard.classList.add('hidden');
-                if (query.length === 3 && filtered.length === 0 && lastAnnouncedCode !== `ERR_${query}`) {
+            } else if (query.length === 3 && filtered.length === 0) {
+                quickCard.className = "max-w-xl mx-auto mt-2 p-3 rounded-xl text-white shadow-xl text-center border-2 bg-red-600/90 border-red-400 animate-pop-in";
+                quickCard.innerHTML = `
+                    <div class="flex items-center justify-center gap-2 font-black text-sm sm:text-base tracking-wide">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span>SIGLA "${query}" NÃO ENCONTRADA</span>
+                    </div>
+                `;
+                quickCard.classList.remove('hidden');
+
+                if (lastAnnouncedCode !== `ERR_${query}`) {
                     lastAnnouncedCode = `ERR_${query}`;
                     playFeedback('error');
                     if (document.getElementById('autoSelectToggle').checked) {
@@ -563,6 +579,8 @@
                         }, 150);
                     }
                 }
+            } else {
+                quickCard.classList.add('hidden');
             }
 
             renderResults(filtered, query);
@@ -714,7 +732,19 @@
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 2200);
         }
+
+        // Atalhos de teclado: '/' foca na busca e 'Esc' limpa o campo
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                clearSearch();
+                closeModal();
+            } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+        });
     </script>
 
 </body>
 </html>
+```
